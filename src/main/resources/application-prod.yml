@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  security:
+    oauth2:
+      client:
+        registration:
+          openproject:
+            client-id: ${OPENPROJECT_CLIENT_ID}
+            client-secret: ${OPENPROJECT_CLIENT_SECRET}
+            scope: api_v3
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/openproject"
+        provider:
+          openproject:
+            authorization-uri: ${OPENPROJECT_BASE_URL}/oauth/authorize
+            token-uri: ${OPENPROJECT_BASE_URL}/oauth/token
+            user-info-uri: ${OPENPROJECT_BASE_URL}/api/v3/users/me
+            user-name-attribute: login
+
+app:
+  auth:
+    mode: oauth2

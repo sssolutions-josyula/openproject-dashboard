@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vibhavya | Executive Program Status & 5-Day Flow</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="vibhavya-header">
+    <div class="vibhavya-header-inner">
+      <div class="vibhavya-brand">
+        <img src="/vibhavya-logo.png" alt="Vibhavya Logo" class="vibhavya-logo-img" />
+        <div>
+          <span class="vibhavya-org">VIBHAVYA</span>
+          <span class="vibhavya-module">Program Governance &amp; Delivery Portal</span>
+        </div>
+      </div>
+      <div class="vibhavya-header-right">
+        <span class="env-pill" id="envBadge">OpenProject Sync</span>
+        <span class="user-badge" id="userBadge">Loading user...</span>
+      </div>
+    </div>
+  </header>
+  
+  
+
+  <main class="main-scroll">
+    <div class="container">
+
+  <div class="container">
+       <div class="topbar">
+      <div class="title-group">
+        <h1>Executive Program Status &amp; 5-Day Flow</h1>
+        <p id="syncMeta">Live OpenProject PostgreSQL Rollup</p>
+      </div>
+      <div class="controls">
+        <div class="combo-wrapper" id="projectCombo">
+          <input type="text" id="projectSearch" placeholder="Search project..." autocomplete="off"
+                 onfocus="openProjectMenu(true)" oninput="filterProjectMenu(this.value)"
+                 onkeydown="handleProjectKeydown(event)" />
+          <button type="button" class="combo-btn" onclick="toggleProjectMenu()" title="Show all projects">▼</button>
+          <div class="combo-menu" id="projectMenu"></div>
+        </div>
+        
+      </div>
+    </div>
+
+    <div class="status-legend">
+      <span class="legend-title">Status Grouping (Epic, Feature &amp; User Story):</span>
+      <span class="legend-item"><i class="dot gray"></i><strong>New</strong> = New + Not Started</span>
+      <span class="legend-item"><i class="dot blue"></i><strong>OnTime</strong> = OnTime + In progress</span>
+      <span class="legend-item"><i class="dot red"></i><strong>Delayed</strong> = Delayed + On hold</span>
+      <span class="legend-item"><i class="dot green"></i><strong>Closed</strong> = Completed + Closed + Rejected</span>
+    </div>
+   
+        <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total</div>
+        <div class="kpi-value" id="kpiTotal">-</div>
+        <div class="kpi-sub">All active &amp; closed items</div>
+      </div>
+      <div class="kpi-card not-started">
+        <div class="kpi-label">New</div>
+        <div class="kpi-value" id="kpiNew">-</div>
+        <div class="kpi-sub">New + Not Started</div>
+      </div>
+      <div class="kpi-card in-progress">
+        <div class="kpi-label">OnTime</div>
+        <div class="kpi-value" id="kpiOnTime">-</div>
+        <div class="kpi-sub">OnTime + In progress</div>
+      </div>
+      <div class="kpi-card at-risk">
+        <div class="kpi-label">Delayed</div>
+        <div class="kpi-value" id="kpiDelayed">-</div>
+        <div class="kpi-sub">Delayed + On hold</div>
+      </div>
+      <div class="kpi-card completed">
+        <div class="kpi-label">Closed</div>
+        <div class="kpi-value" id="kpiClosed">-</div>
+        <div class="kpi-sub">Completed + Closed + Rejected</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>Subproject Rollup Breakdown <span class="hint">Epic, Feature &amp; User Story • Click a row to drill down</span></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Project / Subproject</th>
+              <th>New</th>
+              <th>OnTime</th>
+              <th>Delayed</th>
+              <th>Closed</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="rollupBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>5-Day Status Transition Flow</h2>
+        <div id="flowChart" style="display:flex;align-items:flex-end;gap:12px;height:130px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid var(--border);"></div>
+        <table style="margin-top:16px;">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>From Status</th>
+              <th>To Status</th>
+              <th>Items</th>
+            </tr>
+          </thead>
+          <tbody id="transitionBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Work Package Hierarchy (Milestones → Features → Stories / Tasks)</span>
+        <input type="text" id="searchInput" placeholder="Filter by title, assignee, status..." onkeyup="filterHierarchy()" />
+      </h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Type &amp; Subject</th>
+            <th>Subproject</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Due Date</th>
+            <th>Progress</th>
+          </tr>
+        </thead>
+        <tbody id="hierarchyBody"></tbody>
+      </table>
+    </div>
+  </div>
+    </div>
+  </main>
+
+  <footer class="vibhavya-footer">
+    <div class="vibhavya-footer-inner">
+      <span>© 2026 Vibhavya. All rights reserved. • Internal Program Governance &amp; Delivery Analytics</span>
+      <span>Powered by OpenProject RBAC &amp; PostgreSQL</span>
+    </div>
+  </footer>
+
+    <script src="/project-selector.js"></script>
+  <script src="/app.js"></script>
+  
+</body>
+</html>

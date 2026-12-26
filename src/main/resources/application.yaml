@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: openproject-dashboard
+  profiles:
+    active: local # Switch to 'prod' when deploying to your hosted OpenProject server
+
+server:
+  port: 8080
