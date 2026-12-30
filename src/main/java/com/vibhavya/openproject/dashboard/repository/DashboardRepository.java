@@ -114,39 +114,68 @@ public class DashboardRepository {
             return Collections.emptyList();
         }
         String sql = """
-            WITH status_history AS (
+                WITH ist_window AS (
+                    SELECT ((NOW() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '4 days')::date AS start_date
+                ),
+                status_transitions AS (
+                    SELECT
+                        DATE(j.created_at AT TIME ZONE 'Asia/Kolkata') AS flow_date,
+                        s_from.name AS from_status,
+                        s_to.name AS to_status,
+                        COUNT(DISTINCT j.journable_id) AS items
+                    FROM journals j
+                    JOIN work_packages wp ON wp.id = j.journable_id AND j.journable_type = 'WorkPackage'
+                    JOIN types t ON t.id = wp.type_id
+                    CROSS JOIN ist_window w
+                    -- Extract old and new status_id from OpenProject journal data/history
+                    JOIN LATERAL (
+                        SELECT
+                            COALESCE(
+                                (SELECT wpj_prev.status_id FROM work_package_journals wpj_prev\s
+                                 JOIN journals j_prev ON j_prev.data_id = wpj_prev.id AND j_prev.data_type = 'Journal::WorkPackageJournal'
+                                 WHERE j_prev.journable_id = j.journable_id AND j_prev.journable_type = 'WorkPackage' AND j_prev.version < j.version
+                                 ORDER BY j_prev.version DESC LIMIT 1),
+                                wpj_curr.status_id
+                            ) AS old_status_id,
+                            wpj_curr.status_id AS new_status_id
+                        FROM work_package_journals wpj_curr
+                        WHERE wpj_curr.id = j.data_id AND j.data_type = 'Journal::WorkPackageJournal'
+                    ) st ON st.old_status_id <> st.new_status_id
+                    JOIN statuses s_from ON s_from.id = st.old_status_id
+                    JOIN statuses s_to ON s_to.id = st.new_status_id
+                    WHERE wp.project_id IN (:projectIds)
+                      AND t.name IN ('Epic', 'Feature', 'User story')
+                      AND DATE(j.created_at AT TIME ZONE 'Asia/Kolkata') >= w.start_date
+                    GROUP BY 1, 2, 3
+                ),
+                daily_hours AS (
+                    SELECT
+                        te.spent_on AS flow_date,
+                        ROUND(COALESCE(SUM(te.hours), 0)::numeric, 2) AS hours_spent
+                    FROM time_entries te
+                    CROSS JOIN ist_window w
+                    WHERE te.project_id IN (:projectIds)
+                      AND te.spent_on >= w.start_date
+                    GROUP BY 1
+                )
                 SELECT
-                    j.journable_id AS wp_id,
-                    j.created_at AS changed_at,
-                    LAG(wpj.status_id) OVER (PARTITION BY j.journable_id ORDER BY j.version) AS old_status_id,
-                    wpj.status_id AS new_status_id
-                FROM public.journals j
-                JOIN public.work_package_journals wpj ON j.data_id = wpj.id
-                WHERE j.journable_type = 'WorkPackage'
-            )
-            SELECT
-                DATE(sh.changed_at AT TIME ZONE 'Asia/Kolkata') AS transition_date,
-                COALESCE(s_old.name, 'Created') AS from_status,
-                s_new.name AS to_status,
-                COUNT(*) AS transition_count
-            FROM status_history sh
-            JOIN public.work_packages wp ON wp.id = sh.wp_id
-            JOIN public.types t ON wp.type_id = t.id
-            LEFT JOIN public.statuses s_old ON sh.old_status_id = s_old.id
-            JOIN public.statuses s_new ON sh.new_status_id = s_new.id
-            WHERE sh.old_status_id IS DISTINCT FROM sh.new_status_id
-              AND DATE(sh.changed_at AT TIME ZONE 'Asia/Kolkata') >= (NOW() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '4 days'
-              AND wp.project_id IN (:projectIds)
-              AND t.name IN ('Epic', 'Feature', 'User story')
-            GROUP BY transition_date, from_status, to_status
-            ORDER BY transition_date ASC, transition_count DESC
+                    COALESCE(st.flow_date, dh.flow_date) AS flow_date,
+                    st.from_status,
+                    st.to_status,
+                    COALESCE(st.items, 0) AS items,
+                    COALESCE(dh.hours_spent, 0.00) AS daily_hours_spent
+                FROM status_transitions st
+                FULL OUTER JOIN daily_hours dh\s
+                    ON st.flow_date = dh.flow_date
+                ORDER BY flow_date ASC, from_status ASC NULLS LAST
             """;
         var params = new MapSqlParameterSource("projectIds", scopedProjectIds);
         return jdbc.query(sql, params, (rs, rowNum) -> new DailyTransition(
-                rs.getObject("transition_date", LocalDate.class),
+                rs.getObject("flow_date", LocalDate.class),
                 rs.getString("from_status"),
                 rs.getString("to_status"),
-                rs.getLong("transition_count")
+                rs.getLong("items"),
+                rs.getDouble("daily_hours_spent")
         ));
     }
 

@@ -79,39 +79,47 @@ async function loadDashboard(projectId) {
 }
 
 function renderTransitions(transitions) {
-  const chart = document.getElementById('flowChart');
-  const tbody = document.getElementById('transitionBody');
-  if (!transitions || transitions.length === 0) {
-    chart.innerHTML = '<div style="color:var(--muted);font-size:13px;margin:auto;">No status transitions in the last 5 days</div>';
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No transitions recorded</td></tr>';
-    return;
-  }
+	  const chart = document.getElementById('flowChart');
+	  const tbody = document.getElementById('transitionBody');
+	  if (!transitions || transitions.length === 0) {
+	    chart.innerHTML = '<div style="color:var(--muted);font-size:13px;margin:auto;">No status transitions or hours logged in the last 5 days</div>';
+	    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No transitions or hours recorded</td></tr>';
+	    return;
+	  }
 
-  const byDate = {};
-  transitions.forEach(t => {
-    byDate[t.date] = (byDate[t.date] || 0) + t.count;
-  });
-  const maxCount = Math.max(...Object.values(byDate), 1);
+	  // Group by date: sum item counts, but assign dailyHoursSpent once per date to prevent double-counting
+	  const byDate = {};
+	  transitions.forEach(t => {
+	    if (!byDate[t.date]) {
+	      byDate[t.date] = { count: 0, hours: 0 };
+	    }
+	    byDate[t.date].count += (t.count || 0);
+	    byDate[t.date].hours = Number(t.dailyHoursSpent || 0);
+	  });
 
-  chart.innerHTML = Object.entries(byDate).map(([date, count]) => {
-    const heightPct = Math.max(15, Math.round((count / maxCount) * 85));
-    return `
-      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
-        <span style="font-size:12px;font-weight:700;color:var(--primary);">${count}</span>
-        <div style="width:100%;max-width:44px;height:${heightPct}px;background:var(--primary);border-radius:4px 4px 0 0;"></div>
-        <span style="font-size:11px;color:var(--muted);">${date.slice(5)}</span>
-      </div>
-    `;
-  }).join('');
+	  const maxCount = Math.max(...Object.values(byDate).map(d => d.count), 1);
 
-  tbody.innerHTML = transitions.map(t => `
-    <tr>
-      <td>${t.date}</td>
-      <td>${statusPill(t.fromStatus)}</td>
-      <td>${statusPill(t.toStatus)}</td>
-      <td><strong>${t.count}</strong></td>
-    </tr>
-  `).join('');
+	  chart.innerHTML = Object.entries(byDate).map(([date, info]) => {
+	    const heightPct = info.count > 0 ? Math.max(15, Math.round((info.count / maxCount) * 85)) : 4;
+	    const hoursLabel = info.hours > 0 ? `${info.hours}h` : '0h';
+	    return `
+	      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;" title="${date}: ${info.count} item(s), ${info.hours} hrs spent">
+	        <span style="font-size:12px;font-weight:700;color:var(--primary);">${info.count} <span style="font-weight:500;color:var(--muted);font-size:11px;">(${hoursLabel})</span></span>
+	        <div style="width:100%;max-width:44px;height:${heightPct}px;background:var(--primary);border-radius:4px 4px 0 0;opacity:${info.count > 0 ? '1' : '0.25'};"></div>
+	        <span style="font-size:11px;color:var(--muted);">${date.slice(5)}</span>
+	      </div>
+	    `;
+	  }).join('');
+
+	  tbody.innerHTML = transitions.map(t => `
+	    <tr>
+	      <td>${t.date}</td>
+	      <td>${t.fromStatus ? statusPill(t.fromStatus) : '<span style="color:var(--muted);font-size:12px;">—</span>'}</td>
+	      <td>${t.toStatus ? statusPill(t.toStatus) : '<span style="color:var(--muted);font-size:12px;">No status change</span>'}</td>
+	      <td><strong>${t.count || 0}</strong></td>
+	      <td><strong>${Number(t.dailyHoursSpent || 0)}h</strong></td>
+	    </tr>
+	  `).join('');
 }
 
 function renderHierarchy(items) {

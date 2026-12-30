@@ -43,7 +43,8 @@ public class DashboardDtos {
             LocalDate date,
             String fromStatus,
             String toStatus,
-            long count
+            long count,
+            double dailyHoursSpent
     ) {}
 
     public record WorkPackageItem(
