@@ -63,6 +63,8 @@ public class DashboardDtos {
     public record DashboardSummaryResponse(
             long rootProjectId,
             String rootProjectName,
+            LocalDate startDate,
+            LocalDate endDate,
             KpiSummary kpis,
             List<SubprojectRollup> subprojectRollups,
             List<DailyTransition> fiveDayTransitions,

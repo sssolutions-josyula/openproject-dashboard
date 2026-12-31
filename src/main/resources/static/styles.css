@@ -98,3 +98,9 @@ tr.clickable:hover { background: #f1f5f9; cursor: pointer; }
 .progress-bar { width: 70px; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
 .progress-fill { height: 100%; background: var(--green); }
 .vgei-logo-img { height: 36px; width: auto; object-fit: contain; border-radius: 6px; }
+/* Prevent wrapping in Due Date & Progress columns of Work Package Hierarchy */
+#hierarchyBody td:nth-child(5),
+#hierarchyBody td:nth-child(6) {
+  white-space: nowrap;
+}
+

@@ -1,10 +1,14 @@
 package com.vibhavya.openproject.dashboard.repository;
 
 import com.vibhavya.openproject.dashboard.dto.DashboardDtos.*;
+
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Date;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
@@ -110,12 +114,28 @@ public class DashboardRepository {
     }
 
     public List<DailyTransition> fetchFiveDayTransitions(List<Long> scopedProjectIds) {
+        return fetchTransitionsByDateRange(scopedProjectIds, null, null);
+    }
+
+    public List<DailyTransition> fetchTransitionsByDateRange(
+            List<Long> scopedProjectIds,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {
         if (scopedProjectIds == null || scopedProjectIds.isEmpty()) {
             return Collections.emptyList();
         }
         String sql = """
-                WITH ist_window AS (
-                    SELECT ((NOW() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '4 days')::date AS start_date
+                WITH date_window AS (
+                    SELECT
+                        COALESCE(
+                            :startDate,
+                            ((NOW() AT TIME ZONE 'Asia/Kolkata')::date - INTERVAL '4 days')::date
+                        ) AS start_date,
+                        COALESCE(
+                            :endDate,
+                            (NOW() AT TIME ZONE 'Asia/Kolkata')::date
+                        ) AS end_date
                 ),
                 status_transitions AS (
                     SELECT
@@ -126,12 +146,11 @@ public class DashboardRepository {
                     FROM journals j
                     JOIN work_packages wp ON wp.id = j.journable_id AND j.journable_type = 'WorkPackage'
                     JOIN types t ON t.id = wp.type_id
-                    CROSS JOIN ist_window w
-                    -- Extract old and new status_id from OpenProject journal data/history
+                    CROSS JOIN date_window w
                     JOIN LATERAL (
                         SELECT
                             COALESCE(
-                                (SELECT wpj_prev.status_id FROM work_package_journals wpj_prev\s
+                                (SELECT wpj_prev.status_id FROM work_package_journals wpj_prev
                                  JOIN journals j_prev ON j_prev.data_id = wpj_prev.id AND j_prev.data_type = 'Journal::WorkPackageJournal'
                                  WHERE j_prev.journable_id = j.journable_id AND j_prev.journable_type = 'WorkPackage' AND j_prev.version < j.version
                                  ORDER BY j_prev.version DESC LIMIT 1),
@@ -145,7 +164,7 @@ public class DashboardRepository {
                     JOIN statuses s_to ON s_to.id = st.new_status_id
                     WHERE wp.project_id IN (:projectIds)
                       AND t.name IN ('Epic', 'Feature', 'User story')
-                      AND DATE(j.created_at AT TIME ZONE 'Asia/Kolkata') >= w.start_date
+                      AND DATE(j.created_at AT TIME ZONE 'Asia/Kolkata') BETWEEN w.start_date AND w.end_date
                     GROUP BY 1, 2, 3
                 ),
                 daily_hours AS (
@@ -153,9 +172,9 @@ public class DashboardRepository {
                         te.spent_on AS flow_date,
                         ROUND(COALESCE(SUM(te.hours), 0)::numeric, 2) AS hours_spent
                     FROM time_entries te
-                    CROSS JOIN ist_window w
+                    CROSS JOIN date_window w
                     WHERE te.project_id IN (:projectIds)
-                      AND te.spent_on >= w.start_date
+                      AND te.spent_on BETWEEN w.start_date AND w.end_date
                     GROUP BY 1
                 )
                 SELECT
@@ -165,18 +184,25 @@ public class DashboardRepository {
                     COALESCE(st.items, 0) AS items,
                     COALESCE(dh.hours_spent, 0.00) AS daily_hours_spent
                 FROM status_transitions st
-                FULL OUTER JOIN daily_hours dh\s
+                FULL OUTER JOIN daily_hours dh
                     ON st.flow_date = dh.flow_date
                 ORDER BY flow_date ASC, from_status ASC NULLS LAST
             """;
-        var params = new MapSqlParameterSource("projectIds", scopedProjectIds);
-        return jdbc.query(sql, params, (rs, rowNum) -> new DailyTransition(
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("projectIds", scopedProjectIds)
+                .addValue("startDate", startDate != null ? Date.valueOf(startDate) : null, Types.DATE)
+                .addValue("endDate", endDate != null ? Date.valueOf(endDate) : null, Types.DATE);
+
+        RowMapper<DailyTransition> mapper = (rs, rowNum) -> new DailyTransition(
                 rs.getObject("flow_date", LocalDate.class),
                 rs.getString("from_status"),
                 rs.getString("to_status"),
                 rs.getLong("items"),
                 rs.getDouble("daily_hours_spent")
-        ));
+        );
+
+        return jdbc.query(sql, params, mapper);
     }
 
     public List<WorkPackageItem> fetchWorkPackages(List<Long> scopedProjectIds) {
