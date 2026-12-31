@@ -33,7 +33,7 @@
         <div class="controls">
           <div class="combo-wrapper" id="projectCombo">
             <input type="text" id="projectSearch" placeholder="Search project..." autocomplete="off"
-                   onfocus="openProjectMenu(true)" oninput="filterProjectMenu(this.value)"
+                   onfocus="this.select(); openProjectMenu(true)" oninput="filterProjectMenu(this.value)"
                    onkeydown="handleProjectKeydown(event)" />
             <button type="button" class="combo-btn" onclick="toggleProjectMenu()" title="Show all projects">▼</button>
             <div class="combo-menu" id="projectMenu"></div>
@@ -106,7 +106,7 @@
               <option value="custom">Date Range</option>
             </select>
 
-            <div id="customDateInputs" style="display:none;align-items:center;gap:6px;flex-nowrap;">
+            <div id="customDateInputs" style="display:none;align-items:center;gap:6px;flex-wrap:nowrap;">
               <input type="date" id="filterStartDate" aria-label="From Date"
                      style="height:28px;padding:0 6px;border:1px solid var(--border);border-radius:6px;font-size:12px;" />
               <span style="color:#64748b;font-size:12px;">to</span>
