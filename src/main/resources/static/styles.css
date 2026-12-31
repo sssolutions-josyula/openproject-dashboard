@@ -23,7 +23,6 @@ body { display: flex; flex-direction: column; }
 .vgei-org { display: block; font-size: 16px; font-weight: 800; letter-spacing: 1.2px; color: #ffffff; }
 .vgei-module { display: block; font-size: 12px; color: #94a3b8; }
 .vgei-header-right { display: flex; align-items: center; gap: 10px; }
-.env-pill { background: rgba(255,255,255,0.12); color: #e2e8f0; padding: 5px 10px; border-radius: 16px; font-size: 12px; }
 .user-badge { background: #eff6ff; color: var(--primary); padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; }
 
 /* Status Legend & KPI Sub-Labels */
