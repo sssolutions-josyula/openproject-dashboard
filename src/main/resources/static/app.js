@@ -58,7 +58,6 @@ async function init() {
 
   if (meRes.ok) {
     const me = await meRes.json();
-    document.getElementById('userBadge').textContent = `${me.fullName} (@${me.login})`;
     if (!currentAsUser) currentAsUser = me.login;
     loadDevUsers();
   }
